@@ -7,7 +7,7 @@ We built a model that picks households likely to spend more than $2,000 eating o
 
 It did not notice in time, at least not without real outcomes. This repository shows why, and how we got there.
 
-**Start here:** open [`dashboard/index.html`](dashboard/index.html) in a browser (double-click works), then read the walkthrough below. Each step points to the notebook section and the dashboard panel that back it up.
+**Start here:** open the live dashboard at **https://wasimatanzim.github.io/ces-drift-monitoring/dashboard/** (no sign-in needed), then read the walkthrough below. Offline, double-click `dashboard/index.html`. Each step points to the notebook section and the dashboard panel that back it up.
 
 ---
 
