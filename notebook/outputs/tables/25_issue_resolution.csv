@@ -1,0 +1,5 @@
+Option,Threshold,ROC AUC,PR AUC,Precision,Recall,F1,$ per household
+1. Original model,0.218,0.849,0.344,0.312,0.481,0.379,0.608
+2. Re-threshold on Q1–Q2 2020,0.248,0.849,0.344,0.338,0.442,0.383,0.608
+3. Retrain to Q2 2020,0.233,0.859,0.339,0.315,0.442,0.368,0.565
+"4. Retrain to Q2 2020, 2020 rows weighted 3x",0.252,0.855,0.314,0.333,0.423,0.373,0.573

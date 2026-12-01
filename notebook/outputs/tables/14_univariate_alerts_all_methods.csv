@@ -1,0 +1,22 @@
+,jensen_shannon,kolmogorov_smirnov,wasserstein,chi2,l_infinity
+Food-Away,4.0,4.0,3.0,–,–
+Food-Home,4.0,4.0,4.0,–,–
+Education,4.0,–,–,1.0,4.0
+Adults,4.0,1.0,2.0,–,–
+State,3.0,–,–,0.0,3.0
+y_pred_proba,3.0,3.0,3.0,–,–
+y_pred,3.0,3.0,3.0,–,–
+Food-Total,2.0,1.0,0.0,–,–
+Income Before Taxes,1.0,0.0,0.0,–,–
+People,1.0,0.0,0.0,–,–
+Number of Bedrooms,1.0,3.0,3.0,–,–
+65 or Older,1.0,3.0,1.0,–,–
+Sex,1.0,–,–,0.0,0.0
+Renter,1.0,1.0,1.0,–,–
+Owner,1.0,1.0,1.0,–,–
+Children,0.0,0.0,0.0,–,–
+Working,0.0,0.0,0.0,–,–
+Number of Bathrooms,0.0,1.0,1.0,–,–
+Retired,0.0,0.0,0.0,–,–
+Race,0.0,–,–,0.0,0.0
+Urban,0.0,0.0,0.0,–,–

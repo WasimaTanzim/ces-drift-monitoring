@@ -1,0 +1,5 @@
+,chunk,F1 estimated,F1 realized,Precision estimated,Precision realized,Recall estimated,Recall realized,ROC AUC estimated,ROC AUC realized
+0,2020Q1,0.567,0.21,0.484,0.129,0.684,0.55,0.887,0.784
+1,2020Q2,0.494,0.41,0.442,0.327,0.559,0.548,0.872,0.901
+2,2020Q3,0.494,0.377,0.467,0.283,0.523,0.565,0.871,0.847
+3,2020Q4,0.459,0.381,0.432,0.353,0.489,0.414,0.849,0.848

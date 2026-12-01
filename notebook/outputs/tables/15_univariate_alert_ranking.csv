@@ -1,0 +1,22 @@
+,number_of_alerts,column_name,rank
+0,4,Food-Home,1
+1,4,Food-Away,2
+2,4,Education,3
+3,4,Adults,4
+4,3,y_pred_proba,5
+5,3,y_pred,6
+6,3,State,7
+7,2,Food-Total,8
+8,1,Sex,9
+9,1,Renter,10
+10,1,People,11
+11,1,Owner,12
+12,1,Number of Bedrooms,13
+13,1,Income Before Taxes,14
+14,1,65 or Older,15
+15,0,Working,16
+16,0,Urban,17
+17,0,Retired,18
+18,0,Race,19
+19,0,Number of Bathrooms,20
+20,0,Children,21

@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CES Model Monitoring: 2020 Drift Dashboard</title>
+<!-- Standalone copy of the team's live dashboard. Same page code; dash-runtime.js stands in for the host. -->
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="data/bundle.js"></script>
+<script src="dash-runtime.js"></script>
+<style>
+  /* Layout tokens the host normally provides */
+  :root {
+    --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 12px; --cds-gap-lg: 20px; --cds-gap-xl: 32px;
+    --cds-pad-md: 12px; --cds-pad-lg: 20px; --cds-radius: 8px;
+    --cds-font-size-caption: 12.5px; --cds-font-size-body: 14px; --cds-font-size-heading: 17px; --cds-font-size-title: 26px;
+    --cds-font-weight-medium: 600; --cds-shadow-popover: 0 4px 16px rgba(31, 42, 48, .12);
+  }
+  body { margin: 0; padding: 32px 24px 48px; }
+  .page { max-width: 1180px; margin: 0 auto; }
+  .dash-skeleton { opacity: .45; }
+  .standalone-note { font-family: "Inter", "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif; font-size: 12px; color: #5B6770; margin: 40px 0 0; border-top: 1px solid #D5DCDF; padding-top: 12px; }
+  .standalone-note a { color: #1B7F79; }
+</style>
+</head>
+<body>
+<div class="page">
+<style>
+  /* Always a white page, whatever the viewer's light or dark setting */
+  html, body { background: #FFFFFF !important; color-scheme: light; }
+  .ces {
+    --color-bg: #F4F7F7; --color-panel: #FFFFFF; --color-fg: #1F2A30; --color-fg-muted: #5B6770; --color-border-line: #D5DCDF;
+    --cds-text-secondary: #5B6770; --cds-chart-grid: #E6EBED; --cds-chart-axis: #AEB8BF; --cds-chart-reference: #5B6770;
+    --cds-surface-popover: #FFFFFF; --cds-border: #D5DCDF;
+    background: #FFFFFF; color-scheme: light;
+  }
+  .ces { --ces-c0: #1B7F79; --ces-c1: #D9A54C; --ces-c2: #5B6770; --ces-bad-mark: #C46E73; --ces-bad-text: #A94F57; --ces-muted: #AEB8BF; --ces-font: "Inter", "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif; display: flex; flex-direction: column; gap: var(--cds-gap-xl); color: var(--color-fg); font-family: var(--ces-font); }
+  .ces-eyebrow { font-size: var(--cds-font-size-caption); color: var(--ces-c0); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; margin: 0; }
+  .ces-title { font-family: var(--ces-font); font-weight: 700; letter-spacing: -0.01em; font-size: clamp(28px, 4.2vw, 44px); line-height: 1.1; margin: var(--cds-gap-xs) 0 var(--cds-gap-sm); }
+  .ces-lede { font-size: var(--cds-font-size-heading); line-height: 1.5; max-width: 62ch; margin: 0; }
+  .ces-lede b { font-variant-numeric: tabular-nums; }
+  .ces-bad { color: var(--ces-bad-text); }
+  .ces-num { font-variant-numeric: tabular-nums; }
+  .ces-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
+  .ces-card h2 { font-size: var(--cds-font-size-heading); font-weight: 700; margin: 0 0 var(--cds-gap-xs); }
+  .ces-card p.ces-sub { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0 0 var(--cds-gap-md); line-height: 1.45; }
+  .ces-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: var(--cds-gap-lg); }
+  .ces-chart { position: relative; min-height: 260px; }
+  .ces-chart svg { display: block; width: 100%; overflow: visible; }
+  .ces-chart text { font-size: 11px; fill: var(--cds-text-secondary); font-family: var(--ces-font); }
+  .ces-chart .tick line { stroke: var(--cds-chart-grid); }
+  .ces-chart .domain { stroke: var(--cds-chart-axis); }
+  .ces-chart .ces-lbl { fill: var(--color-fg); font-weight: 600; }
+  .ces-fail { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); padding: var(--cds-pad-md) 0; }
+  .ces-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: 6px 9px; font-size: 12px; line-height: 1.4; color: var(--color-fg); white-space: nowrap; z-index: 5; }
+  .ces-tip span { color: var(--cds-text-secondary); }
+  .ces-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-bottom: var(--cds-gap-sm); }
+  .ces-key { display: inline-flex; align-items: center; gap: 6px; }
+  .ces-sw { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+  .ces-sw.dot { width: 9px; height: 9px; border-radius: 50%; }
+  .ces-sw.dash { background: none !important; border-top: 2px dashed var(--cds-chart-reference); height: 0; }
+  /* Quarter strip */
+  .ces-strip-wrap h2 { margin-bottom: var(--cds-gap-xs); }
+  .ces-strip { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; margin: var(--cds-gap-sm) 0 var(--cds-gap-md); min-height: 64px; }
+  .ces-q { appearance: none; border: 1px solid var(--color-border-line); background: var(--color-bg); color: var(--color-fg); border-radius: var(--cds-radius); padding: 8px 4px; cursor: pointer; text-align: center; font: inherit; min-width: 0; }
+  .ces-q:hover { border-color: var(--color-fg-muted); }
+  .ces-q.is-sel { border-color: var(--ces-c0); box-shadow: inset 0 0 0 1px var(--ces-c0); background: color-mix(in srgb, var(--ces-c0) 8%, var(--color-bg)); }
+  .ces-q .ces-ql { font-size: 12px; font-weight: 600; display: block; }
+  .ces-q .ces-qp { font-size: 10px; color: var(--color-fg-muted); display: block; }
+  .ces-q .ces-dots { display: flex; justify-content: center; gap: 3px; margin-top: 6px; flex-wrap: wrap; }
+  .ces-q .ces-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--cds-chart-grid); display: inline-block; }
+  .ces-q .ces-dots i.on { background: var(--ces-bad-text); }
+  .ces-q.is-2020 .ces-qp { color: var(--color-fg); }
+  /* Inspector */
+  .ces-insp { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--cds-gap-md); }
+  .ces-stat { border-left: 2px solid var(--color-border-line); padding-left: var(--cds-pad-md); min-width: 0; }
+  .ces-stat .ces-k { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0 0 4px; }
+  .ces-stat .ces-v { font-family: var(--ces-font); font-weight: 700; letter-spacing: -0.01em; font-size: var(--cds-font-size-title); line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .ces-stat .ces-n { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 4px 0 0; }
+  .ces-stat.is-bad { border-left-color: var(--ces-bad-text); }
+  .ces-stat.is-bad .ces-v { color: var(--ces-bad-text); }
+  .ces-stat.is-ok { border-left-color: var(--ces-c0); }
+  .ces-insp-head { display: flex; align-items: baseline; gap: var(--cds-gap-sm); flex-wrap: wrap; margin-bottom: var(--cds-gap-md); }
+  .ces-insp-head h3 { font-family: var(--ces-font); font-weight: 700; letter-spacing: -0.01em; font-size: var(--cds-font-size-title); margin: 0; }
+  .ces-pill { font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--color-border-line); color: var(--color-fg-muted); }
+  .ces-pill.is-bad { border-color: var(--ces-bad-text); color: var(--ces-bad-text); }
+  /* Alarm board */
+  .ces-board { overflow-x: auto; }
+  .ces-board table { border-collapse: separate; border-spacing: 3px; width: 100%; min-width: 520px; font-size: 12px; }
+  .ces-board th { font-weight: 500; color: var(--color-fg-muted); text-align: center; padding: 2px; }
+  .ces-board th.ces-mon { text-align: left; color: var(--color-fg); font-weight: 400; white-space: nowrap; padding-right: 8px; }
+  .ces-board td { text-align: center; border-radius: 4px; padding: 7px 2px; font-variant-numeric: tabular-nums; background: var(--color-bg); border: 1px solid var(--color-border-line); cursor: pointer; }
+  .ces-board td.on { background: var(--ces-bad-text); border-color: var(--ces-bad-text); color: var(--color-bg); font-weight: 600; }
+  .ces-board td.sel { outline: 2px solid var(--color-fg); outline-offset: 0; }
+  .ces-board th.ces-mon small { display: block; font-size: 10px; color: var(--color-fg-muted); letter-spacing: .03em; }
+  .ces-board th.ces-grp { text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: .06em; padding-top: 8px; }
+  .ces-wide { grid-column: 1 / -1; }
+  .ces-tablewrap { overflow-x: auto; }
+  .ces-table { width: 100%; border-collapse: collapse; font-size: var(--cds-font-size-body); min-width: 560px; }
+  .ces-table th { text-align: right; font-weight: var(--cds-font-weight-medium); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); padding: 6px 10px; border-bottom: 1px solid var(--color-border-line); }
+  .ces-table th:first-child, .ces-table td:first-child { text-align: left; }
+  .ces-table td { text-align: right; padding: 10px; border-bottom: 1px solid var(--color-border-line); font-variant-numeric: tabular-nums; }
+  .ces-table tr.is-pick td { background: color-mix(in srgb, var(--ces-c0) 10%, transparent); }
+  .ces-table tr.is-pick td:first-child { box-shadow: inset 3px 0 0 var(--ces-c0); font-weight: var(--cds-font-weight-medium); }
+  .ces-table td.is-low { color: var(--ces-bad-text); }
+  .ces-foot { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .ces-foot summary { cursor: pointer; color: var(--color-fg); }
+  .ces-foot dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: var(--cds-gap-sm) 0 0; }
+  .ces-foot dt { color: var(--color-fg); font-weight: 500; }
+  .ces-foot dd { margin: 0; }
+  @media (max-width: 560px) {
+    .ces-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .ces-foot dl { grid-template-columns: 1fr; }
+  }
+</style>
+
+<div class="ces">
+  <header id="intro">
+    <p class="ces-eyebrow">Consumer Expenditure Survey · Model monitoring with NannyML</p>
+    <h1 class="ces-title">The model kept running. It stopped working.</h1>
+    <p class="ces-lede">In Q1 2020 the label-free estimate put F1 at <b data-draw="lede_est" data-source="quarters" data-field="est_f1" data-where="quarter=Q1 2020" class="dash-skeleton">—</b>, but the real F1 was <b class="ces-bad" data-draw="lede_real" data-source="quarters" data-field="real_f1" data-where="quarter=Q1 2020">—</b>. Value per targeted household fell from <b data-draw="lede_v19" data-source="value_2019">—</b> in 2019 to <b class="ces-bad" data-draw="lede_vq1" data-source="value_q" data-field="value" data-where="quarter=Q1 2020">—</b>, and only <b data-draw="lede_h20" data-source="label_share" data-field="pct_high" data-where="period=Q1 2020">—</b> of households became high spenders, down from <b data-draw="lede_h19" data-source="label_share" data-field="pct_high" data-where="period=2017–2019">—</b>.</p>
+  </header>
+
+  <section class="ces-card ces-strip-wrap" id="quarter-explorer">
+    <h2>Pick a quarter</h2>
+    <p class="ces-sub">Each dot is one monitor; red means it raised an alarm. The quarter you pick is highlighted in every chart below.</p>
+    <div class="ces-strip" data-draw="strip" data-source="quarters alarms"></div>
+    <div class="ces-insp-head">
+      <h3 data-draw="i_title">—</h3>
+      <span class="ces-pill" data-draw="i_period">—</span>
+      <span class="ces-pill" data-draw="i_alarms">—</span>
+    </div>
+    <div class="ces-insp">
+      <div class="ces-stat">
+        <p class="ces-k">F1 the estimate expected</p>
+        <div class="ces-v" data-draw="i_est" data-source="quarters" data-field="est_f1">—</div>
+        <p class="ces-n">CBPE, made without labels</p>
+      </div>
+      <div class="ces-stat">
+        <p class="ces-k">F1 it actually got</p>
+        <div class="ces-v" data-draw="i_real" data-source="quarters" data-field="real_f1">—</div>
+        <p class="ces-n">Business minimum 0.45</p>
+      </div>
+      <div class="ces-stat">
+        <p class="ces-k">Precision</p>
+        <div class="ces-v" data-draw="i_prec" data-source="quarters" data-field="real_precision">—</div>
+        <p class="ces-n">Share of flagged households that were real high spenders. Minimum 0.40</p>
+      </div>
+      <div class="ces-stat">
+        <p class="ces-k">Value per targeted household</p>
+        <div class="ces-v" data-draw="i_val" data-source="value_q" data-field="value">—</div>
+        <p class="ces-n">+$40 per hit, −$8 per wasted promotion</p>
+      </div>
+      <div class="ces-stat">
+        <p class="ces-k">Flagged vs became high spenders</p>
+        <div class="ces-v"><span data-draw="i_flag" data-source="quarters" data-field="pct_flagged">—</span><span class="ces-num" style="font-size:.6em;color:var(--color-fg-muted)"> vs </span><span data-draw="i_high" data-source="quarters" data-field="pct_high">—</span></div>
+        <p class="ces-n">Share of households scored that quarter</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="ces-grid">
+    <section class="ces-card" id="estimate-vs-reality">
+      <h2>The estimate said fine. Reality said no.</h2>
+      <p class="ces-sub">F1 per quarter. CBPE estimates F1 from the model's confidence before any outcome is known; realized F1 is measured a quarter later. CBPE assumes the link between inputs and outcome hasn't changed, and in 2020 it had.</p>
+      <div class="ces-legend">
+        <span class="ces-key"><i class="ces-sw" style="background:var(--ces-c1)"></i>CBPE estimate</span>
+        <span class="ces-key"><i class="ces-sw" style="background:var(--ces-c0)"></i>Realized F1</span>
+        <span class="ces-key"><i class="ces-sw dash"></i>Business minimum 0.45</span>
+      </div>
+      <div class="ces-chart" data-draw="f1chart" data-source="quarters"></div>
+    </section>
+
+    <section class="ces-card" id="business-value">
+      <h2>From $15 a household to a loss</h2>
+      <p class="ces-sub">Realized value per household targeted (bars) vs what CBPE estimated without labels (diamonds). The dashed line is the 2019 average.</p>
+      <div class="ces-legend">
+        <span class="ces-key"><i class="ces-sw dot" style="background:var(--ces-muted)"></i>2019 realized</span>
+        <span class="ces-key"><i class="ces-sw dot" style="background:var(--ces-c0)"></i>2020 realized</span>
+        <span class="ces-key"><i class="ces-sw dot" style="background:var(--ces-bad-mark)"></i>Loss</span>
+        <span class="ces-key"><i class="ces-sw dot" style="background:var(--ces-c1);border-radius:1px;transform:rotate(45deg)"></i>CBPE estimate</span>
+      </div>
+      <div class="ces-chart" data-draw="value" data-source="value_q quarters value_2019"></div>
+    </section>
+
+    <section class="ces-card" id="alarm-board">
+      <h2>Which alarms went off, and when</h2>
+      <p class="ces-sub">Every monitor in the notebook, quarter by quarter. The checks that need real outcomes caught Q1 2020; the label-free estimate never alerted, and the input checks gave only weak signals (PCA just over its line, one out-of-range value) until Q2. One false alarm in Q3 2019 shows quarterly samples are noisy.</p>
+      <div class="ces-legend">
+        <span class="ces-key"><i class="ces-sw dot" style="background:var(--ces-bad-text);border-radius:2px"></i>Alert raised</span>
+        <span class="ces-key"><i class="ces-sw dot" style="background:var(--color-bg);border:1px solid var(--color-border-line);border-radius:2px"></i>Within threshold</span>
+      </div>
+      <div class="ces-board" data-draw="board" data-source="quarters"></div>
+    </section>
+
+    <section class="ces-card" id="flagged-vs-actual">
+      <h2>It kept flagging. Fewer became high spenders.</h2>
+      <p class="ces-sub">Share of households the model flagged vs share that really became high spenders the next quarter. In Q1 2020 the model flagged as many as in 2019, but most flags missed: this gap is where precision was lost.</p>
+      <div class="ces-legend">
+        <span class="ces-key"><i class="ces-sw dot" style="background:var(--ces-c2)"></i>Flagged by the model</span>
+        <span class="ces-key"><i class="ces-sw dot" style="background:var(--ces-c0)"></i>Became high spenders</span>
+      </div>
+      <div class="ces-chart" data-draw="flagged" data-source="quarters"></div>
+    </section>
+
+    <section class="ces-card" id="spending-shift">
+      <h2>Restaurants down, groceries up</h2>
+      <p class="ces-sub">Average quarterly spending per household. In Q2 2020 restaurant spending was about 40% below its 2019 average, while grocery spending hit its peak.</p>
+      <div class="ces-legend">
+        <span class="ces-key"><i class="ces-sw" style="background:var(--ces-c0)"></i>Food away from home</span>
+        <span class="ces-key"><i class="ces-sw" style="background:var(--ces-c2)"></i>Food at home</span>
+      </div>
+      <div class="ces-chart" data-draw="spend" data-source="quarters"></div>
+    </section>
+
+    <section class="ces-card" id="concept-drift">
+      <h2>Same spending, different outcome</h2>
+      <p class="ces-sub">Share of households that became high spenders the next quarter, by what they spent on eating out this quarter. The model's main rule broke exactly where its flags come from.</p>
+      <div class="ces-legend">
+        <span class="ces-key"><i class="ces-sw dot" style="background:var(--ces-muted)"></i>2017–2019</span>
+        <span class="ces-key"><i class="ces-sw dot" style="background:var(--ces-c0)"></i>2020</span>
+        <span class="ces-key"><i class="ces-sw dot" style="background:var(--ces-bad-mark)"></i>2020, down 10 points or more</span>
+      </div>
+      <div class="ces-chart" data-draw="concept" data-source="concept"></div>
+    </section>
+
+    <section class="ces-card ces-wide" id="remediation">
+      <h2>What we tried in late 2020: nothing brought it back</h2>
+      <p class="ces-sub">The original model and three fixes, tested on Q3–Q4 2020, the most recent labelled data. None reached the 0.45 F1 minimum. Re-thresholding (highlighted) gave a small precision gain at no cost, so the recommendation is to re-tune the threshold now and retrain only once behaviour settles. Red marks a value below the business minimum. Value here is divided by every household scored, not only those targeted, so it is smaller than in the chart above.</p>
+      <div class="ces-tablewrap">
+        <table class="ces-table" data-source="options" data-row-key="option">
+          <thead>
+            <tr>
+              <th data-field="option">Response</th>
+              <th data-field="threshold">Cut-off</th>
+              <th data-field="precision">Precision</th>
+              <th data-field="recall">Recall</th>
+              <th data-field="f1">F1</th>
+              <th data-field="value">Value per household scored</th>
+            </tr>
+          </thead>
+          <tbody data-draw="options"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <details class="ces-foot" id="definitions">
+    <summary>Definitions and assumptions</summary>
+    <dl>
+      <dt>High spender</dt><dd>A household that spends more than $2,000 on food away from home in the following quarter.</dd>
+      <dt>F1</dt><dd>Balances precision (how many flags were right) and recall (how many real high spenders were caught).</dd>
+      <dt>CBPE</dt><dd>Confidence-based performance estimation: NannyML's estimate of performance before outcomes are known.</dd>
+      <dt>Value per targeted household</dt><dd>Assumes +$40 margin for each promotion reaching a real high spender and −$8 for each wasted one, divided by households flagged. These are illustrative figures.</dd>
+      <dt>Input checks</dt><dd>PCA reconstruction error and a domain classifier compare each quarter's inputs with 2019; the data-quality check counts out-of-range values. None of them need real outcomes.</dd>
+      <dt>Reference vs production</dt><dd>2019 is the unseen reference year the monitors are calibrated on; 2020 is treated as production. Q4 2020 covers only October and November.</dd>
+    </dl>
+  </details>
+</div>
+
+<script>{ // block scope: the host runs each script separately
+  // Values worked out from the datasets
+  dash.calc('value_q', {
+    title: 'Value per targeted household',
+    description: 'Per quarter: $40 for each correct flag minus $8 for each wrong one, divided by households flagged. Equals 48 × precision − 8.',
+    inputs: ['quarters'],
+    fn: (quarters) => quarters.map((q) => ({ quarter: q.quarter, value: Math.round((40 * q.real_precision - 8 * (1 - q.real_precision)) * 100) / 100 })),
+  });
+  dash.calc('value_2019', {
+    title: '2019 average value per targeted household',
+    description: 'Mean of the four 2019 quarterly values.',
+    inputs: ['value_q'],
+    fn: (valueQ) => { const v = valueQ.filter((r) => r.quarter.endsWith('2019')); return v.length ? Math.round(d3.mean(v, (r) => r.value) * 100) / 100 : null; },
+  });
+  dash.calc('alarms', {
+    title: 'Alarms per quarter',
+    description: 'Number of the six monitors that raised an alert: CBPE F1, realized F1, realized precision, PCA drift, domain classifier, data quality.',
+    inputs: ['quarters'],
+    fn: (quarters) => quarters.map((q) => ({ quarter: q.quarter, alarms: [q.est_f1_alert, q.real_f1_alert, q.real_precision_alert, q.pca_alert, q.dc_alert, q.dq_alerts > 0].filter(Boolean).length })),
+  });
+}</script>
+
+<script>{ // block scope: the host runs each script separately
+  // Shared helpers and the selected quarter
+  window.CES = window.CES || { sel: 'Q1 2020' };
+  const C = window.CES;
+  C.f2 = d3.format('.2f');
+  C.money = (v) => (v < 0 ? '−$' : '$') + Math.abs(v).toFixed(2);
+  C.pct = (v) => v.toFixed(1) + '%';
+  C.MIN_F1 = 0.45;
+  C.MIN_PREC = 0.40;
+  C.drawn = ['strip', 'i_title', 'i_period', 'i_alarms', 'i_est', 'i_real', 'i_prec', 'i_val', 'i_flag', 'i_high', 'f1chart', 'board', 'value', 'flagged', 'spend'];
+  C.select = (q) => { C.sel = q; C.drawn.forEach((n) => dash.draw(n)); };
+  C.state = (el, ids) => {
+    const sts = ids.map((id) => dash.data(id).status);
+    el.classList.toggle('dash-skeleton', sts.includes('loading'));
+    if (sts.every((s) => s === 'ok')) return true;
+    if (sts.includes('error')) { const p = document.createElement('div'); p.className = 'ces-fail'; p.textContent = 'This part could not load its data.'; el.replaceChildren(p); }
+    else el.replaceChildren(document.createTextNode('—'));
+    return false;
+  };
+  C.row = (id, key, val) => (dash.data(id).data || []).find((r) => r[key] === val);
+  C.tip = (box) => { const t = document.createElement('div'); t.className = 'ces-tip'; t.hidden = true; box.appendChild(t); return t; };
+  C.showTip = (tip, box, evt, lines) => {
+    tip.replaceChildren(...lines.map(([k, v], i) => { const d = document.createElement('div'); if (i === 0) { d.textContent = k; d.style.fontWeight = '600'; } else { const s = document.createElement('span'); s.textContent = k + ' '; d.append(s, document.createTextNode(v)); } return d; }));
+    tip.hidden = false;
+    const b = box.getBoundingClientRect(), [x, y] = [evt.clientX - b.left, evt.clientY - b.top];
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    tip.style.left = Math.max(0, Math.min(b.width - w, x + 12)) + 'px';
+    tip.style.top = Math.max(0, y - h - 10) + 'px';
+  };
+}</script>
+
+<script>{ // block scope: the host runs each script separately
+  // Headline sentence
+  const C = window.CES;
+  const one = (name, ids, get) => dash.draw(name, (el) => { if (!C.state(el, ids)) return; const v = get(); el.textContent = v == null ? '—' : v; });
+  one('lede_est', ['quarters'], () => C.f2(C.row('quarters', 'quarter', 'Q1 2020').est_f1));
+  one('lede_real', ['quarters'], () => C.f2(C.row('quarters', 'quarter', 'Q1 2020').real_f1));
+  one('lede_v19', ['value_2019'], () => C.money(dash.data('value_2019').data));
+  one('lede_vq1', ['value_q'], () => C.money(C.row('value_q', 'quarter', 'Q1 2020').value));
+  one('lede_h20', ['label_share'], () => C.pct(C.row('label_share', 'period', 'Q1 2020').pct_high));
+  one('lede_h19', ['label_share'], () => C.pct(C.row('label_share', 'period', '2017–2019').pct_high));
+}</script>
+
+<script>{ // block scope: the host runs each script separately
+  // Quarter strip and inspector
+  const C = window.CES;
+  dash.draw('strip', (el) => {
+    if (!C.state(el, ['quarters', 'alarms'])) return;
+    const qs = dash.data('quarters').data, al = dash.data('alarms').data;
+    el.replaceChildren(...qs.map((q) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ces-q' + (q.quarter === C.sel ? ' is-sel' : '') + (q.quarter.endsWith('2020') ? ' is-2020' : '');
+      b.setAttribute('aria-pressed', q.quarter === C.sel);
+      const n = (al.find((a) => a.quarter === q.quarter) || {}).alarms || 0;
+      b.setAttribute('aria-label', q.quarter + ', ' + n + ' of 6 alarms');
+      const l = document.createElement('span'); l.className = 'ces-ql'; l.textContent = q.quarter.replace(' ', ' ');
+      const p = document.createElement('span'); p.className = 'ces-qp'; p.textContent = q.quarter.endsWith('2019') ? 'reference' : 'production';
+      const dots = document.createElement('span'); dots.className = 'ces-dots';
+      for (let i = 0; i < 6; i++) { const d = document.createElement('i'); if (i < n) d.className = 'on'; dots.appendChild(d); }
+      b.append(l, p, dots);
+      b.addEventListener('click', () => C.select(q.quarter));
+      return b;
+    }));
+  });
+  const cur = () => C.row('quarters', 'quarter', C.sel);
+  const field = (name, id, key, fmt, bad) => dash.draw(name, (el) => {
+    el.setAttribute('data-where', 'quarter=' + C.sel);
+    const card = el.closest('.ces-stat');
+    if (!C.state(el, [id])) { if (card) card.classList.remove('is-bad', 'is-ok'); return; }
+    const r = C.row(id, 'quarter', C.sel);
+    el.textContent = r && r[key] != null ? fmt(r[key]) : '—';
+    if (card && bad && r) { card.classList.toggle('is-bad', bad(r[key])); card.classList.toggle('is-ok', !bad(r[key])); }
+  });
+  field('i_est', 'quarters', 'est_f1', C.f2, (v) => v < C.MIN_F1);
+  field('i_real', 'quarters', 'real_f1', C.f2, (v) => v < C.MIN_F1);
+  field('i_prec', 'quarters', 'real_precision', C.f2, (v) => v < C.MIN_PREC);
+  field('i_val', 'value_q', 'value', C.money, (v) => v < 0);
+  field('i_flag', 'quarters', 'pct_flagged', C.pct);
+  field('i_high', 'quarters', 'pct_high', C.pct);
+  dash.draw('i_title', (el) => { el.textContent = C.sel; });
+  dash.draw('i_period', (el) => { el.textContent = C.sel.endsWith('2019') ? '2019 reference year' : '2020 production'; });
+  dash.draw('i_alarms', (el) => {
+    const a = dash.data('alarms');
+    if (a.status !== 'ok') { el.textContent = '—'; return; }
+    const n = (a.data.find((r) => r.quarter === C.sel) || {}).alarms || 0;
+    el.textContent = n + ' of 6 alarms';
+    el.classList.toggle('is-bad', n > 0);
+  });
+}</script>
+
+<script>{ // block scope: the host runs each script separately
+  // Chart: estimate vs reality
+  const C = window.CES;
+  dash.draw('f1chart', (el) => {
+    if (!C.state(el, ['quarters'])) return;
+    const qs = dash.data('quarters').data;
+    el.replaceChildren();
+    const W = Math.max(280, el.clientWidth), H = 270, m = { t: 16, r: 14, b: 30, l: 34 };
+    const x = d3.scalePoint(qs.map((q) => q.quarter), [m.l, W - m.r]).padding(0.3);
+    const y = d3.scaleLinear([0, 0.7], [H - m.b, m.t]);
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img')
+      .attr('aria-label', 'Line chart of CBPE estimated F1 and realized F1 by quarter, 2019 to 2020, with a 0.45 business minimum.');
+    svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickSizeOuter(0).tickFormat((d) => W < 420 ? d.replace(' 20', " '") : d));
+    svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickSize(-(W - m.l - m.r)).tickFormat(d3.format('.1f'))).call((g) => g.select('.domain').remove());
+    const split = (x(qs[3].quarter) + x(qs[4].quarter)) / 2;
+    svg.append('rect').attr('x', x(C.sel) - x.step() / 2).attr('y', m.t).attr('width', x.step()).attr('height', H - m.t - m.b).style('fill', 'var(--color-fg)').style('opacity', 0.06);
+    svg.append('line').attr('x1', split).attr('x2', split).attr('y1', m.t).attr('y2', H - m.b).style('stroke', 'var(--cds-chart-axis)').style('stroke-dasharray', '2 3');
+    svg.append('text').attr('x', split + 6).attr('y', m.t + 10).text('Pandemic →');
+    const p20 = qs.filter((q) => q.quarter.endsWith('2020'));
+    svg.append('path').datum(p20).attr('d', d3.area().x((d) => x(d.quarter)).y0((d) => y(d.real_f1)).y1((d) => y(d.est_f1)))
+      .style('fill', 'var(--ces-bad-mark)').style('opacity', 0.14);
+    svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(C.MIN_F1)).attr('y2', y(C.MIN_F1)).style('stroke', 'var(--cds-chart-reference)').style('stroke-dasharray', '5 4');
+    const line = (k, col, dash_) => {
+      svg.append('path').datum(qs).attr('d', d3.line().x((d) => x(d.quarter)).y((d) => y(d[k]))).style('fill', 'none').style('stroke', col).style('stroke-width', 2.25).style('stroke-dasharray', dash_ || null);
+      svg.selectAll(null).data(qs).join('circle').attr('cx', (d) => x(d.quarter)).attr('cy', (d) => y(d[k])).attr('r', (d) => d.quarter === C.sel ? 5.5 : 3.5)
+        .style('fill', (d) => k === 'real_f1' && d.real_f1 < C.MIN_F1 ? 'var(--ces-bad-mark)' : col).style('stroke', 'var(--color-panel)').style('stroke-width', 1.5);
+    };
+    line('est_f1', 'var(--ces-c1)', '6 4');
+    line('real_f1', 'var(--ces-c0)');
+    const s = qs.find((q) => q.quarter === C.sel);
+    if (s) {
+      svg.append('text').attr('class', 'ces-lbl').attr('x', x(s.quarter)).attr('y', s.est_f1 >= s.real_f1 ? y(s.est_f1) - 10 : y(s.est_f1) + 18).attr('text-anchor', 'middle').text(C.f2(s.est_f1) + ' est.');
+      svg.append('text').attr('class', 'ces-lbl').attr('x', x(s.quarter)).attr('y', s.real_f1 > s.est_f1 ? y(s.real_f1) - 10 : y(s.real_f1) + 18).attr('text-anchor', 'middle').style('fill', s.real_f1 < C.MIN_F1 ? 'var(--ces-bad-text)' : null).text(C.f2(s.real_f1) + ' real');
+    }
+    const tip = C.tip(el);
+    svg.append('g').selectAll('rect').data(qs).join('rect').attr('x', (d) => x(d.quarter) - x.step() / 2).attr('width', x.step()).attr('y', m.t).attr('height', H - m.t - m.b)
+      .style('fill', 'transparent').style('cursor', 'pointer')
+      .on('mousemove', (e, d) => C.showTip(tip, el, e, [[d.quarter], ['CBPE estimate', C.f2(d.est_f1)], ['Realized F1', C.f2(d.real_f1)], ['Gap', C.f2(d.est_f1 - d.real_f1)]]))
+      .on('mouseleave', () => { tip.hidden = true; })
+      .on('click', (e, d) => C.select(d.quarter));
+  });
+}</script>
+
+<script>{ // block scope: the host runs each script separately
+  // Alarm board
+  const C = window.CES;
+  const MON = [
+    { group: 'Available right away, no outcomes needed' },
+    { name: 'CBPE estimated F1', note: 'performance estimate', alert: (q) => q.est_f1_alert, val: (q) => C.f2(q.est_f1) },
+    { name: 'PCA reconstruction error', note: 'input drift', alert: (q) => q.pca_alert, val: (q) => q.pca_error.toFixed(3) },
+    { name: 'Domain classifier AUROC', note: 'input drift', alert: (q) => q.dc_alert, val: (q) => C.f2(q.dc_auroc) },
+    { name: 'Out-of-range values', note: 'data quality', alert: (q) => q.dq_alerts > 0, val: (q) => String(q.dq_alerts) },
+    { group: 'Needs real outcomes, a quarter later' },
+    { name: 'Realized F1 ≥ 0.45', note: 'business threshold', alert: (q) => q.real_f1_alert, val: (q) => C.f2(q.real_f1) },
+    { name: 'Realized precision ≥ 0.40', note: 'business threshold', alert: (q) => q.real_precision_alert, val: (q) => C.f2(q.real_precision) },
+  ];
+  dash.draw('board', (el) => {
+    if (!C.state(el, ['quarters'])) return;
+    const qs = dash.data('quarters').data;
+    const t = document.createElement('table');
+    t.setAttribute('aria-label', 'Alerts raised by each monitor in each quarter');
+    const hr = t.createTHead().insertRow();
+    const h0 = document.createElement('th'); h0.textContent = ''; hr.appendChild(h0);
+    qs.forEach((q) => { const th = document.createElement('th'); th.textContent = q.quarter.replace(' 20', " '"); th.style.color = q.quarter === C.sel ? 'var(--color-fg)' : ''; hr.appendChild(th); });
+    const tb = t.createTBody();
+    MON.forEach((m) => {
+      const tr = tb.insertRow();
+      if (m.group) { const g = document.createElement('th'); g.className = 'ces-grp'; g.colSpan = qs.length + 1; g.textContent = m.group; tr.appendChild(g); return; }
+      const th = document.createElement('th'); th.className = 'ces-mon'; th.textContent = m.name;
+      const sm = document.createElement('small'); sm.textContent = m.note; th.appendChild(sm); tr.appendChild(th);
+      qs.forEach((q) => {
+        const td = tr.insertCell();
+        const on = m.alert(q);
+        td.textContent = m.val(q);
+        td.className = (on ? 'on' : '') + (q.quarter === C.sel ? ' sel' : '');
+        td.setAttribute('aria-label', `${m.name}, ${q.quarter}: ${m.val(q)}${on ? ', alert' : ''}`);
+        td.addEventListener('click', () => C.select(q.quarter));
+      });
+    });
+    el.replaceChildren(t);
+  });
+}</script>
+
+<script>{ // block scope: the host runs each script separately
+  // Business value
+  const C = window.CES;
+  dash.draw('value', (el) => {
+    if (!C.state(el, ['value_q', 'quarters', 'value_2019'])) return;
+    const vs = dash.data('value_q').data, qs = dash.data('quarters').data, avg = dash.data('value_2019').data;
+    el.replaceChildren();
+    const W = Math.max(280, el.clientWidth), H = 270, m = { t: 18, r: 14, b: 30, l: 40 };
+    const x = d3.scaleBand(vs.map((v) => v.quarter), [m.l, W - m.r]).padding(0.28);
+    const ests = qs.map((q) => q.est_value).filter((v) => v != null);
+    const y = d3.scaleLinear([Math.min(-4, d3.min(vs, (v) => v.value) - 2), Math.max(d3.max(vs, (v) => v.value), d3.max(ests)) + 3], [H - m.b, m.t]);
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img')
+      .attr('aria-label', 'Bar chart of value per targeted household by quarter, with CBPE estimates for 2020; Q1 2020 is a loss.');
+    svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - m.l - m.r)).tickFormat((d) => (d < 0 ? '−$' : '$') + Math.abs(d))).call((g) => g.select('.domain').remove());
+    svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickSizeOuter(0).tickFormat((d) => W < 420 ? d.replace(' 20', " '") : d));
+    svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(0)).attr('y2', y(0)).style('stroke', 'var(--cds-chart-axis)');
+    svg.selectAll(null).data(vs).join('rect')
+      .attr('x', (d) => x(d.quarter)).attr('width', x.bandwidth())
+      .attr('y', (d) => y(Math.max(0, d.value))).attr('height', (d) => Math.abs(y(d.value) - y(0)))
+      .attr('rx', 2)
+      .style('fill', (d) => d.value < 0 ? 'var(--ces-bad-mark)' : d.quarter.endsWith('2019') ? 'var(--ces-muted)' : 'var(--ces-c0)')
+      .style('opacity', (d) => d.quarter === C.sel ? 1 : 0.8)
+      .style('stroke', (d) => d.quarter === C.sel ? 'var(--color-fg)' : null).style('stroke-width', 1.5);
+    if (avg != null) {
+      svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(avg)).attr('y2', y(avg)).style('stroke', 'var(--cds-chart-reference)').style('stroke-dasharray', '5 4');
+      svg.append('text').attr('x', W - m.r).attr('y', y(avg) - 5).attr('text-anchor', 'end').text('2019 avg ' + C.money(avg));
+    }
+    const est = qs.filter((q) => q.est_value != null);
+    svg.selectAll(null).data(est).join('path')
+      .attr('d', d3.symbol(d3.symbolDiamond, 70))
+      .attr('transform', (d) => `translate(${x(d.quarter) + x.bandwidth() / 2},${y(d.est_value)})`)
+      .style('fill', 'var(--ces-c1)').style('stroke', 'var(--color-panel)').style('stroke-width', 1.5);
+    svg.selectAll(null).data(vs).join('text').attr('class', 'ces-lbl').attr('text-anchor', 'middle')
+      .attr('x', (d) => x(d.quarter) + x.bandwidth() / 2)
+      .attr('y', (d) => d.value < 0 ? y(d.value) + 14 : y(d.value) - 5)
+      .style('fill', (d) => d.value < 0 ? 'var(--ces-bad-text)' : null)
+      .style('font-size', W < 420 ? '9px' : '11px')
+      .text((d) => C.money(d.value));
+    const tip = C.tip(el);
+    svg.append('g').selectAll('rect').data(vs).join('rect').attr('x', (d) => x(d.quarter) - x.step() * x.paddingInner() / 2).attr('width', x.step()).attr('y', m.t).attr('height', H - m.t - m.b)
+      .style('fill', 'transparent').style('cursor', 'pointer')
+      .on('mousemove', (e, d) => { const q = qs.find((r) => r.quarter === d.quarter); const L = [[d.quarter], ['Realized', C.money(d.value)]]; if (q && q.est_value != null) L.push(['CBPE estimate', C.money(q.est_value)]); L.push(['Households flagged', String(q.flagged)]); C.showTip(tip, el, e, L); })
+      .on('mouseleave', () => { tip.hidden = true; })
+      .on('click', (e, d) => C.select(d.quarter));
+  });
+}</script>
+
+<script>{ // block scope: the host runs each script separately
+  // Flagged vs actual
+  const C = window.CES;
+  dash.draw('flagged', (el) => {
+    if (!C.state(el, ['quarters'])) return;
+    const qs = dash.data('quarters').data;
+    el.replaceChildren();
+    const W = Math.max(280, el.clientWidth), H = 270, m = { t: 18, r: 14, b: 30, l: 40 };
+    const x = d3.scaleBand(qs.map((q) => q.quarter), [m.l, W - m.r]).padding(0.22);
+    const x2 = d3.scaleBand(['pct_flagged', 'pct_high'], [0, x.bandwidth()]).padding(0.08);
+    const y = d3.scaleLinear([0, Math.ceil(d3.max(qs, (q) => Math.max(q.pct_flagged, q.pct_high)) / 5) * 5 + 2], [H - m.b, m.t]);
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img')
+      .attr('aria-label', 'Grouped bar chart of the share of households flagged by the model and the share that became high spenders, by quarter.');
+    svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickSize(-(W - m.l - m.r)).tickFormat((d) => d + '%')).call((g) => g.select('.domain').remove());
+    svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickSizeOuter(0).tickFormat((d) => W < 420 ? d.replace(' 20', " '") : d));
+    svg.append('rect').attr('x', x(C.sel) - x.step() * x.paddingInner() / 2).attr('y', m.t).attr('width', x.step()).attr('height', H - m.t - m.b).style('fill', 'var(--color-fg)').style('opacity', 0.06);
+    const col = { pct_flagged: 'var(--ces-c2)', pct_high: 'var(--ces-c0)' };
+    const g = svg.append('g').selectAll('g').data(qs).join('g').attr('transform', (d) => `translate(${x(d.quarter)},0)`);
+    g.selectAll('rect').data((d) => ['pct_flagged', 'pct_high'].map((k) => ({ k, v: d[k] }))).join('rect')
+      .attr('x', (d) => x2(d.k)).attr('width', x2.bandwidth()).attr('y', (d) => y(d.v)).attr('height', (d) => y(0) - y(d.v)).attr('rx', 2)
+      .style('fill', (d) => col[d.k]);
+    const s = qs.find((q) => q.quarter === C.sel);
+    if (s) {
+      [['pct_flagged', s.pct_flagged], ['pct_high', s.pct_high]].forEach(([k, v]) => {
+        svg.append('text').attr('class', 'ces-lbl').attr('text-anchor', 'middle').attr('x', x(s.quarter) + x2(k) + x2.bandwidth() / 2).attr('y', y(v) - 5).style('font-size', '10px').text(v.toFixed(1) + '%');
+      });
+    }
+    const tip = C.tip(el);
+    svg.append('g').selectAll('rect').data(qs).join('rect').attr('x', (d) => x(d.quarter) - x.step() * x.paddingInner() / 2).attr('width', x.step()).attr('y', m.t).attr('height', H - m.t - m.b)
+      .style('fill', 'transparent').style('cursor', 'pointer')
+      .on('mousemove', (e, d) => C.showTip(tip, el, e, [[d.quarter], ['Flagged', C.pct(d.pct_flagged) + ' (' + d.flagged + ' of ' + d.scored + ')'], ['Became high spenders', C.pct(d.pct_high)]]))
+      .on('mouseleave', () => { tip.hidden = true; })
+      .on('click', (e, d) => C.select(d.quarter));
+  });
+}</script>
+
+<script>{ // block scope: the host runs each script separately
+  // Spending shift
+  const C = window.CES;
+  dash.draw('spend', (el) => {
+    if (!C.state(el, ['quarters'])) return;
+    const qs = dash.data('quarters').data;
+    el.replaceChildren();
+    const W = Math.max(280, el.clientWidth), H = 270, m = { t: 16, r: 16, b: 30, l: 48 };
+    const x = d3.scalePoint(qs.map((q) => q.quarter), [m.l, W - m.r]).padding(0.3);
+    const y = d3.scaleLinear([0, d3.max(qs, (q) => q.food_home) * 1.12], [H - m.b, m.t]);
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img')
+      .attr('aria-label', 'Line chart of average quarterly spending on food away from home and food at home, 2019 to 2020.');
+    svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickSize(-(W - m.l - m.r)).tickFormat((d) => '$' + d3.format(',')(d))).call((g) => g.select('.domain').remove());
+    svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickSizeOuter(0).tickFormat((d) => W < 420 ? d.replace(' 20', " '") : d));
+    svg.append('rect').attr('x', x(C.sel) - x.step() / 2).attr('y', m.t).attr('width', x.step()).attr('height', H - m.t - m.b).style('fill', 'var(--color-fg)').style('opacity', 0.06);
+    [['food_away', 'var(--ces-c0)'], ['food_home', 'var(--ces-c2)']].forEach(([k, col]) => {
+      svg.append('path').datum(qs).attr('d', d3.line().x((d) => x(d.quarter)).y((d) => y(d[k]))).style('fill', 'none').style('stroke', col).style('stroke-width', 2.25);
+      svg.selectAll(null).data(qs).join('circle').attr('cx', (d) => x(d.quarter)).attr('cy', (d) => y(d[k])).attr('r', (d) => d.quarter === C.sel ? 5 : 3).style('fill', col).style('stroke', 'var(--color-panel)').style('stroke-width', 1.5);
+    });
+    const low = qs.reduce((a, b) => (b.food_away < a.food_away ? b : a));
+    svg.append('text').attr('class', 'ces-lbl').attr('x', x(low.quarter)).attr('y', y(low.food_away) + 18).attr('text-anchor', 'middle').text('$' + d3.format(',')(low.food_away));
+    const hi = qs.reduce((a, b) => (b.food_home > a.food_home ? b : a));
+    svg.append('text').attr('class', 'ces-lbl').attr('x', x(hi.quarter)).attr('y', y(hi.food_home) - 10).attr('text-anchor', 'middle').text('$' + d3.format(',')(hi.food_home));
+    const tip = C.tip(el);
+    svg.append('g').selectAll('rect').data(qs).join('rect').attr('x', (d) => x(d.quarter) - x.step() / 2).attr('width', x.step()).attr('y', m.t).attr('height', H - m.t - m.b)
+      .style('fill', 'transparent').style('cursor', 'pointer')
+      .on('mousemove', (e, d) => C.showTip(tip, el, e, [[d.quarter], ['Food away', '$' + d3.format(',')(d.food_away)], ['Food at home', '$' + d3.format(',')(d.food_home)]]))
+      .on('mouseleave', () => { tip.hidden = true; })
+      .on('click', (e, d) => C.select(d.quarter));
+  });
+}</script>
+
+<script>{ // block scope: the host runs each script separately
+  // Concept drift dumbbell
+  const C = window.CES;
+  dash.draw('concept', (el) => {
+    if (!C.state(el, ['concept'])) return;
+    const rows = dash.data('concept').data;
+    el.replaceChildren();
+    const W = Math.max(280, el.clientWidth), rh = 34, m = { t: 8, r: 18, b: 28, l: 74 }, H = m.t + m.b + rows.length * rh;
+    const y = d3.scaleBand(rows.map((r) => r.band), [m.t, H - m.b]).padding(0.3);
+    const x = d3.scaleLinear([0, Math.ceil(d3.max(rows, (r) => Math.max(r.rate_before, r.rate_2020)) / 10) * 10 + 5], [m.l, W - m.r]);
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img')
+      .attr('aria-label', 'Dumbbell chart of next-quarter high-spender rate by current restaurant spending, 2017–2019 versus 2020.');
+    svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(W < 420 ? 4 : 7).tickSize(-(H - m.t - m.b)).tickFormat((d) => d + '%')).call((g) => g.select('.domain').remove());
+    svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).tickSize(0).tickPadding(8)).call((g) => g.select('.domain').remove());
+    const cy = (r) => y(r.band) + y.bandwidth() / 2;
+    svg.selectAll(null).data(rows).join('line').attr('x1', (r) => x(r.rate_before)).attr('x2', (r) => x(r.rate_2020)).attr('y1', cy).attr('y2', cy)
+      .style('stroke', (r) => Math.abs(r.rate_2020 - r.rate_before) >= 10 ? 'var(--ces-bad-mark)' : 'var(--cds-chart-grid)').style('stroke-width', 3);
+    svg.selectAll(null).data(rows).join('circle').attr('cx', (r) => x(r.rate_before)).attr('cy', cy).attr('r', 6).style('fill', 'var(--ces-muted)');
+    svg.selectAll(null).data(rows).join('circle').attr('cx', (r) => x(r.rate_2020)).attr('cy', cy).attr('r', 6).style('fill', (r) => (r.rate_before - r.rate_2020 >= 10 ? 'var(--ces-bad-mark)' : 'var(--ces-c0)'));
+    svg.selectAll(null).data(rows.filter((r) => Math.abs(r.rate_2020 - r.rate_before) >= 10)).join('text').attr('class', 'ces-lbl')
+      .attr('x', (r) => x(r.rate_before) + 10).attr('y', (r) => cy(r) + 4).text((r) => r.rate_before + '% → ' + r.rate_2020 + '%');
+    const tip = C.tip(el);
+    svg.append('g').selectAll('rect').data(rows).join('rect').attr('x', m.l).attr('width', W - m.l - m.r).attr('y', (r) => y(r.band) - y.step() * y.paddingInner() / 2).attr('height', y.step()).style('fill', 'transparent')
+      .on('mousemove', (e, r) => C.showTip(tip, el, e, [['Spending ' + r.band + ' this quarter'], ['2017–2019', r.rate_before + '%'], ['2020', r.rate_2020 + '%'], ['Households in 2020', String(r.n_2020)]]))
+      .on('mouseleave', () => { tip.hidden = true; });
+  });
+}</script>
+
+<script>{ // block scope: the host runs each script separately
+  // Remediation options
+  const C = window.CES;
+  dash.draw('options', (tbody) => {
+    const st = dash.data('options').status;
+    if (st !== 'ok') {
+      const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 6;
+      td.textContent = st === 'error' ? 'This table could not load its data.' : '—';
+      tr.appendChild(td); tbody.replaceChildren(tr); return;
+    }
+    const rows = dash.data('options').data;
+    const pick = rows.findIndex((r) => /Re-threshold/.test(r.option));
+    tbody.replaceChildren(...rows.map((r, i) => {
+      const tr = document.createElement('tr');
+      if (i === pick) tr.className = 'is-pick';
+      const cells = [
+        [r.option, false],
+        [String(r.threshold), false],
+        [C.f2(r.precision), r.precision < C.MIN_PREC],
+        [C.f2(r.recall), false],
+        [C.f2(r.f1), r.f1 < C.MIN_F1],
+        [C.money(r.value), r.value < 0],
+      ];
+      cells.forEach(([text, low]) => { const td = document.createElement('td'); td.textContent = text; if (low) td.className = 'is-low'; tr.appendChild(td); });
+      return tr;
+    }));
+  });
+}</script>
+
+<p class="standalone-note">Standalone copy of the team's dashboard. Data: <code>data/</code>, built from the notebook's result tables by <code>src/build_dashboard_data.py</code>. How it was designed: <a href="../docs/03_dashboard_design.md">docs/03_dashboard_design.md</a>.</p>
+</div>
+</body>
+</html>

@@ -1,0 +1,12 @@
+# Python 3.9–3.11 (NannyML 0.13.1 does not support 3.12+)
+nannyml==0.13.1
+pandas<3
+numpy
+scikit-learn
+lightgbm
+scipy
+statsmodels
+matplotlib
+plotly
+kaleido==0.2.1
+jupyter
