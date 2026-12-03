@@ -68,7 +68,7 @@ save("concept", [{"band": b, "rate_before": r(a, 1), "rate_2020": r(c, 1), "n_20
 
 op = pd.read_csv(T / "25_issue_resolution.csv")
 op = op.rename(columns={"$ per household scored": "$ per household"})   # newer notebook runs use the clearer name
-save("options", [{"option": o, "threshold": r(t), "precision": r(p), "recall": r(rc), "f1": r(f), "value": r(v, 2)}
+save("options", [{"option": o, "threshold": r(t), "precision": r(p), "recall": r(rc), "f1": r(f), "value": r(v, 3)}
      for o, t, p, rc, f, v in zip(op["Option"], op["Threshold"], op["Precision"], op["Recall"], op["F1"], op["$ per household"])],
      ["25_issue_resolution.csv"])
 

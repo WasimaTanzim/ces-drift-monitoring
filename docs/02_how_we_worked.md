@@ -27,9 +27,14 @@ Each round started with a direction from us and ended with us judging the result
 | 6 | "Change the font to something less Claude-esque." | Swapped the default serif headings for a neutral sans-serif. | Approved. |
 | 7 | "Is everything factually correct?" | Re-checked every sentence against the data. Found four overstatements (below). | Approved the corrections. |
 | 8 | "Match the colours to the PPT." | Took the exact palette from the slide theme and the notebook's chart style. | Approved the colours, but **rejected the new layout**: "don't leave anything out, keep everything necessary, I just wanted the aesthetics to match." |
-| 9 | "Remove BSMM 8740 from the top." | Done. | — |
+| 9 | "Remove BSMM 8740 from the top." | Done. | Approved. |
 | 10 | "Check, critique and suggest." | Found three design bugs and two wording gaps (below), and listed five optional improvements. | Chose to keep the background white in every viewing mode rather than build a dark version. |
 | 11 | "Show how my thoughts and your execution and ideas merged." | This repository. | Asked that it show the reasoning, not just the code, and say honestly how AI was used. |
+| 12 | "Can we adapt the PowerPoint presentation in a storytelling perspective?" | Retold the deck from the campaign owner's seat ("The monitor said fine. The campaign lost money."), rewrote the speaker notes as a script, and found that slide 14's rows for options 3 and 4 did not match the notebook. | Approved; the slide 14 numbers were corrected to the notebook's final table. |
+| 13 | Asked for a marketing point of view. | Proposed judging the campaign on break-even (1 hit in 6 offers) rather than F1 alone. | Adopted: the report, deck and script now say the campaign lost money only in Q1 2020 and stayed above break-even after, so the call is to shrink it, not stop it. |
+| 14 | "Make the dashboard viewable by everyone." | Prepared the standalone page and the GitHub Pages steps. | Published the repository and turned on GitHub Pages. |
+| 15 | "Put the dashboard on the PPT as a walkthrough, give us a script, and write up the whole process in the report." | Added three walkthrough slides with links, a timed script, and Appendix B in the report. Fixed a rounding difference ($0.56 vs $0.57 for option 3). | Reviewed the deck, script and appendix. |
+| 16 | "Do marketing managers understand F1? Make this realistic, as if I had to work in the real world." | Reframed the video as the analytics team's post-incident review for the marketing lead; translated precision into hit rate (estimated 1 in 2 offers, real 1 in 8, break-even 1 in 6) and value into return per offer; added a "who sees what" slide; noted real-world limits (the chain's own sales data, incrementality). | Kept F1 for the modelling and monitoring parts, where it is graded; used business terms everywhere the campaign is discussed. |
 
 Round 8 is the clearest example of the split. The AI's redesign changed the layout and dropped two panels. We said no: the original structure was deliberate, and only the look should change.
 

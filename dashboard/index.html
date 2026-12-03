@@ -118,7 +118,7 @@
   <header id="intro">
     <p class="ces-eyebrow">Consumer Expenditure Survey · Model monitoring with NannyML</p>
     <h1 class="ces-title">The model kept running. It stopped working.</h1>
-    <p class="ces-lede">In Q1 2020 the label-free estimate put F1 at <b data-draw="lede_est" data-source="quarters" data-field="est_f1" data-where="quarter=Q1 2020" class="dash-skeleton">—</b>, but the real F1 was <b class="ces-bad" data-draw="lede_real" data-source="quarters" data-field="real_f1" data-where="quarter=Q1 2020">—</b>. Value per targeted household fell from <b data-draw="lede_v19" data-source="value_2019">—</b> in 2019 to <b class="ces-bad" data-draw="lede_vq1" data-source="value_q" data-field="value" data-where="quarter=Q1 2020">—</b>, and only <b data-draw="lede_h20" data-source="label_share" data-field="pct_high" data-where="period=Q1 2020">—</b> of households became high spenders, down from <b data-draw="lede_h19" data-source="label_share" data-field="pct_high" data-where="period=2017–2019">—</b>.</p>
+    <p class="ces-lede">In Q1 2020 the label-free estimate put F1 at <b data-draw="lede_est" data-source="quarters" data-field="est_f1" data-where="quarter=Q1 2020" class="dash-skeleton">—</b>, but the real F1 was <b class="ces-bad" data-draw="lede_real" data-source="quarters" data-field="real_f1" data-where="quarter=Q1 2020">—</b>. Value per targeted household fell from <b data-draw="lede_v19" data-source="value_2019">—</b> in 2019 to <b class="ces-bad" data-draw="lede_vq1" data-source="value_q" data-field="value" data-where="quarter=Q1 2020">—</b>, and only <b data-draw="lede_h20" data-source="label_share" data-field="pct_high" data-where="period=Q1 2020">—</b> of households became high spenders, down from <b data-draw="lede_h19" data-source="label_share" data-field="pct_high" data-where="period=2017–2019">—</b>. In marketing terms, the monitor implied that about <b data-draw="lede_ehr" data-source="quarters" data-field="est_precision" data-where="quarter=Q1 2020">—</b> offers would reach a high spender; in reality <b class="ces-bad" data-draw="lede_rhr" data-source="quarters" data-field="real_precision" data-where="quarter=Q1 2020">—</b> did, below the 1-in-6 break-even.</p>
   </header>
 
   <section class="ces-card ces-strip-wrap" id="quarter-explorer">
@@ -142,14 +142,14 @@
         <p class="ces-n">Business minimum 0.45</p>
       </div>
       <div class="ces-stat">
-        <p class="ces-k">Precision</p>
+        <p class="ces-k">Hit rate (precision)</p>
         <div class="ces-v" data-draw="i_prec" data-source="quarters" data-field="real_precision">—</div>
-        <p class="ces-n">Share of flagged households that were real high spenders. Minimum 0.40</p>
+        <p class="ces-n">Share of offers that reached a real high spender. Break-even 16.7%; minimum 40%</p>
       </div>
       <div class="ces-stat">
         <p class="ces-k">Value per targeted household</p>
         <div class="ces-v" data-draw="i_val" data-source="value_q" data-field="value">—</div>
-        <p class="ces-n">+$40 per hit, −$8 per wasted promotion</p>
+        <p class="ces-n">Return per offer: +$40 per hit, −$8 per wasted offer</p>
       </div>
       <div class="ces-stat">
         <p class="ces-k">Flagged vs became high spenders</p>
@@ -249,6 +249,7 @@
     <summary>Definitions and assumptions</summary>
     <dl>
       <dt>High spender</dt><dd>A household that spends more than $2,000 on food away from home in the following quarter.</dd>
+      <dt>Hit rate</dt><dd>The share of offers that reached a real high spender (precision). Under the illustrative $40/−$8 figures the campaign breaks even at 1 hit in 6 offers (16.7%).</dd>
       <dt>F1</dt><dd>Balances precision (how many flags were right) and recall (how many real high spenders were caught).</dd>
       <dt>CBPE</dt><dd>Confidence-based performance estimation: NannyML's estimate of performance before outcomes are known.</dd>
       <dt>Value per targeted household</dt><dd>Assumes +$40 margin for each promotion reaching a real high spender and −$8 for each wasted one, divided by households flagged. These are illustrative figures.</dd>
@@ -285,7 +286,7 @@
   window.CES = window.CES || { sel: 'Q1 2020' };
   const C = window.CES;
   C.f2 = d3.format('.2f');
-  C.money = (v) => (v < 0 ? '−$' : '$') + Math.abs(v).toFixed(2);
+  C.money = (v) => (v < 0 ? '−$' : '$') + (Math.round(Math.abs(v) * 100 + 1e-9) / 100).toFixed(2); // rounds half up, so 0.565 shows as 0.57 like the report
   C.pct = (v) => v.toFixed(1) + '%';
   C.MIN_F1 = 0.45;
   C.MIN_PREC = 0.40;
@@ -321,6 +322,10 @@
   one('lede_vq1', ['value_q'], () => C.money(C.row('value_q', 'quarter', 'Q1 2020').value));
   one('lede_h20', ['label_share'], () => C.pct(C.row('label_share', 'period', 'Q1 2020').pct_high));
   one('lede_h19', ['label_share'], () => C.pct(C.row('label_share', 'period', '2017–2019').pct_high));
+  // hit rate as "1 in N" offers, the way a campaign owner reads it
+  const oneIn = (p) => '1 in ' + Math.round(1 / p);
+  one('lede_ehr', ['quarters'], () => oneIn(C.row('quarters', 'quarter', 'Q1 2020').est_precision));
+  one('lede_rhr', ['quarters'], () => oneIn(C.row('quarters', 'quarter', 'Q1 2020').real_precision));
 }</script>
 
 <script>{ // block scope: the host runs each script separately
@@ -356,7 +361,7 @@
   });
   field('i_est', 'quarters', 'est_f1', C.f2, (v) => v < C.MIN_F1);
   field('i_real', 'quarters', 'real_f1', C.f2, (v) => v < C.MIN_F1);
-  field('i_prec', 'quarters', 'real_precision', C.f2, (v) => v < C.MIN_PREC);
+  field('i_prec', 'quarters', 'real_precision', (v) => (v * 100).toFixed(1) + '%', (v) => v < C.MIN_PREC);
   field('i_val', 'value_q', 'value', C.money, (v) => v < 0);
   field('i_flag', 'quarters', 'pct_flagged', C.pct);
   field('i_high', 'quarters', 'pct_high', C.pct);
@@ -425,7 +430,7 @@
     { name: 'Out-of-range values', note: 'data quality', alert: (q) => q.dq_alerts > 0, val: (q) => String(q.dq_alerts) },
     { group: 'Needs real outcomes, a quarter later' },
     { name: 'Realized F1 ≥ 0.45', note: 'business threshold', alert: (q) => q.real_f1_alert, val: (q) => C.f2(q.real_f1) },
-    { name: 'Realized precision ≥ 0.40', note: 'business threshold', alert: (q) => q.real_precision_alert, val: (q) => C.f2(q.real_precision) },
+    { name: 'Real hit rate ≥ 40%', note: 'precision · business threshold', alert: (q) => q.real_precision_alert, val: (q) => Math.round(q.real_precision * 100) + '%' },
   ];
   dash.draw('board', (el) => {
     if (!C.state(el, ['quarters'])) return;
@@ -626,7 +631,7 @@
   });
 }</script>
 
-<p class="standalone-note">Standalone copy of the team's dashboard. Data: <code>data/</code>, built from the notebook's result tables by <code>src/build_dashboard_data.py</code>. How it was designed: <a href="../docs/03_dashboard_design.md">docs/03_dashboard_design.md</a>.</p>
+<p class="standalone-note">Standalone copy of the team's dashboard. Data: <code>data/</code>, built from the notebook's result tables by <code>src/build_dashboard_data.py</code>. Code and design notes: <a href="https://github.com/WasimaTanzim/ces-drift-monitoring">github.com/WasimaTanzim/ces-drift-monitoring</a>.</p>
 </div>
 </body>
 </html>

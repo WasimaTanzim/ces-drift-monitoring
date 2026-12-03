@@ -84,6 +84,10 @@ dashboard/
   dash-runtime.js                   small loader so the page runs outside the original host
   data/                             data built by the script above
 docs/                               the reasoning, process and design notes
+deliverables/
+  Algorithms_Report.pdf             the report (Appendix B covers the dashboard)
+  Presentation.pptx / .pdf          the slides, with the talking points in the speaker notes
+  Video_Script.pdf                  the script on its own, by presenter and slide
 ```
 
 ## Run it yourself
